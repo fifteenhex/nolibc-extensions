@@ -16,7 +16,9 @@
 
 #include <asm/socket.h>
 #include <linux/in.h>
+#include <linux/un.h>
 
+#define AF_UNIX		1
 #define AF_INET		2
 
 /* Flags OR'd into socket()/accept4()'s type argument. On Linux these are
