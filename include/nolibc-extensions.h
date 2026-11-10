@@ -16,4 +16,6 @@
 #ifndef _NOLIBC_EXTENSIONS_H
 #define _NOLIBC_EXTENSIONS_H
 
+#include "nolibc-extensions/socket.h"
+
 #endif /* _NOLIBC_EXTENSIONS_H */

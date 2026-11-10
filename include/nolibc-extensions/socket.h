@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: LGPL-2.1 OR MIT */
+/*
+ * socket function definitions for NOLIBC
+ *
+ * Copyright (C) 2025 Daniel Palmer <daniel@thingy.jp>
+ */
+
+#ifndef _NOLIBC_SOCKET_H
+#define _NOLIBC_SOCKET_H
+
+/*
+ * Taken out of a nolibc that carried it, so it sits here until nolibc
+ * has sockets of its own. Everything it wants out of nolibc is already
+ * in scope: nolibc.h is force included before any of this.
+ */
+
+#include <asm/socket.h>
+#include <linux/in.h>
+
+#define AF_INET		2
+
+/* MIPS swaps the first two, see arch/mips/include/asm/socket.h */
+enum sock_type {
+#ifdef __mips__
+	SOCK_DGRAM	= 1,
+	SOCK_STREAM	= 2,
+#else
+	SOCK_STREAM	= 1,
+	SOCK_DGRAM	= 2,
+#endif
+	SOCK_RAW	= 3,
+	SOCK_RDM	= 4,
+	SOCK_SEQPACKET	= 5,
+	SOCK_DCCP	= 6,
+	SOCK_PACKET	= 10,
+};
+
+struct sockaddr {
+	uint16_t sa_family;
+	char sa_data[14];
+};
+
+typedef uint32_t socklen_t;
+
+static __attribute__((unused))
+int _sys_socket(int domain, int type, int protocol)
+{
+	return __nolibc_syscall3(__NR_socket, domain, type, protocol);
+}
+
+static __attribute__((unused))
+int socket(int domain, int type, int protocol)
+{
+	return __sysret(_sys_socket(domain, type, protocol));
+}
+
+static __attribute__((unused))
+int _sys_bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
+{
+	return __nolibc_syscall3(__NR_bind, sockfd, addr, addrlen);
+}
+
+static __attribute__((unused))
+int bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
+{
+	return __sysret(_sys_bind(sockfd, addr, addrlen));
+}
+
+static __attribute__((unused))
+int _sys_listen(int sockfd, int backlog)
+{
+	return __nolibc_syscall2(__NR_listen, sockfd, backlog);
+}
+
+static __attribute__((unused))
+int listen(int sockfd, int backlog)
+{
+	return __sysret(_sys_listen(sockfd, backlog));
+}
+
+/* i386 and m68k only have accept4() */
+#ifdef __NR_accept
+static __attribute__((unused))
+int _sys_accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
+{
+	return __nolibc_syscall3(__NR_accept, sockfd, addr, addrlen);
+}
+
+static __attribute__((unused))
+int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
+{
+	return __sysret(_sys_accept(sockfd, addr, addrlen));
+}
+#endif
+
+static __attribute__((unused))
+int _sys_connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
+{
+	return __nolibc_syscall3(__NR_connect, sockfd, addr, addrlen);
+}
+
+static __attribute__((unused))
+int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
+{
+	return __sysret(_sys_connect(sockfd, addr, addrlen));
+}
+
+#endif /* _NOLIBC_SOCKET_H */
