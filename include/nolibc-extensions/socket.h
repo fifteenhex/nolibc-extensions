@@ -19,6 +19,15 @@
 
 #define AF_INET		2
 
+/* Flags OR'd into socket()/accept4()'s type argument. On Linux these are
+ * numerically the open() flags of the same meaning. */
+#ifndef SOCK_NONBLOCK
+#define SOCK_NONBLOCK O_NONBLOCK
+#endif
+#ifndef SOCK_CLOEXEC
+#define SOCK_CLOEXEC O_CLOEXEC
+#endif
+
 /* send()/recv() flags */
 #ifndef MSG_DONTWAIT
 #define MSG_DONTWAIT 0x40
@@ -124,6 +133,18 @@ int accept(int sockfd, struct sockaddr *addr, socklen_t *addrlen)
 	return __sysret(_sys_accept(sockfd, addr, addrlen));
 }
 #endif
+
+static __attribute__((unused))
+int _sys_accept4(int sockfd, struct sockaddr *addr, socklen_t *addrlen, int flags)
+{
+	return __nolibc_syscall4(__NR_accept4, sockfd, addr, addrlen, flags);
+}
+
+static __attribute__((unused))
+int accept4(int sockfd, struct sockaddr *addr, socklen_t *addrlen, int flags)
+{
+	return __sysret(_sys_accept4(sockfd, addr, addrlen, flags));
+}
 
 static __attribute__((unused))
 int _sys_connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
