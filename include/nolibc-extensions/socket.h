@@ -43,6 +43,30 @@ struct sockaddr {
 typedef uint32_t socklen_t;
 
 static __attribute__((unused))
+uint16_t htons(uint16_t hostshort)
+{
+	return htobe16(hostshort);
+}
+
+static __attribute__((unused))
+uint32_t htonl(uint32_t hostlong)
+{
+	return htobe32(hostlong);
+}
+
+static __attribute__((unused))
+uint16_t ntohs(uint16_t netshort)
+{
+	return be16toh(netshort);
+}
+
+static __attribute__((unused))
+uint32_t ntohl(uint32_t netlong)
+{
+	return be32toh(netlong);
+}
+
+static __attribute__((unused))
 int _sys_socket(int domain, int type, int protocol)
 {
 	return __nolibc_syscall3(__NR_socket, domain, type, protocol);
