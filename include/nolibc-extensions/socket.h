@@ -17,6 +17,7 @@
 #include <asm/socket.h>
 #include <linux/in.h>
 #include <linux/un.h>
+#include <linux/uio.h>
 
 #define AF_UNIX		1
 #define AF_INET		2
@@ -31,6 +32,9 @@
 #endif
 
 /* send()/recv() flags */
+#ifndef MSG_TRUNC
+#define MSG_TRUNC 0x20
+#endif
 #ifndef MSG_DONTWAIT
 #define MSG_DONTWAIT 0x40
 #endif
@@ -60,6 +64,18 @@ struct sockaddr {
 };
 
 typedef uint32_t socklen_t;
+
+/* This matches the kernel's struct user_msghdr: the lengths are size_t
+ * there, not the int and socklen_t POSIX asks for. */
+struct msghdr {
+	void		*msg_name;
+	socklen_t	msg_namelen;
+	struct iovec	*msg_iov;
+	size_t		msg_iovlen;
+	void		*msg_control;
+	size_t		msg_controllen;
+	int		msg_flags;
+};
 
 static __attribute__((unused))
 uint16_t htons(uint16_t hostshort)
@@ -224,6 +240,30 @@ static __attribute__((unused))
 ssize_t recv(int sockfd, void *buf, size_t len, int flags)
 {
 	return recvfrom(sockfd, buf, len, flags, NULL, NULL);
+}
+
+static __attribute__((unused))
+ssize_t _sys_sendmsg(int sockfd, const struct msghdr *msg, int flags)
+{
+	return __nolibc_syscall3(__NR_sendmsg, sockfd, msg, flags);
+}
+
+static __attribute__((unused))
+ssize_t sendmsg(int sockfd, const struct msghdr *msg, int flags)
+{
+	return __sysret(_sys_sendmsg(sockfd, msg, flags));
+}
+
+static __attribute__((unused))
+ssize_t _sys_recvmsg(int sockfd, struct msghdr *msg, int flags)
+{
+	return __nolibc_syscall3(__NR_recvmsg, sockfd, msg, flags);
+}
+
+static __attribute__((unused))
+ssize_t recvmsg(int sockfd, struct msghdr *msg, int flags)
+{
+	return __sysret(_sys_recvmsg(sockfd, msg, flags));
 }
 
 #endif /* _NOLIBC_SOCKET_H */
