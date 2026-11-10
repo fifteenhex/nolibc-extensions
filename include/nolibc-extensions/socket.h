@@ -32,6 +32,9 @@
 #endif
 
 /* send()/recv() flags */
+#ifndef MSG_CTRUNC
+#define MSG_CTRUNC 0x8
+#endif
 #ifndef MSG_TRUNC
 #define MSG_TRUNC 0x20
 #endif
@@ -40,6 +43,18 @@
 #endif
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0x4000
+#endif
+#ifndef MSG_CMSG_CLOEXEC
+#define MSG_CMSG_CLOEXEC 0x40000000
+#endif
+
+/* Ancillary message types at SOL_SOCKET. Not in the uapi headers, the
+ * kernel keeps these in its internal linux/socket.h. */
+#ifndef SCM_RIGHTS
+#define SCM_RIGHTS 0x01
+#endif
+#ifndef SCM_CREDENTIALS
+#define SCM_CREDENTIALS 0x02
 #endif
 
 /* MIPS swaps the first two, see arch/mips/include/asm/socket.h */
@@ -65,8 +80,8 @@ struct sockaddr {
 
 typedef uint32_t socklen_t;
 
-/* This matches the kernel's struct user_msghdr: the lengths are size_t
- * there, not the int and socklen_t POSIX asks for. */
+/* These match the kernel's struct user_msghdr and struct cmsghdr: the
+ * lengths are size_t there, not the int and socklen_t POSIX asks for. */
 struct msghdr {
 	void		*msg_name;
 	socklen_t	msg_namelen;
@@ -76,6 +91,40 @@ struct msghdr {
 	size_t		msg_controllen;
 	int		msg_flags;
 };
+
+struct cmsghdr {
+	size_t	cmsg_len;
+	int	cmsg_level;
+	int	cmsg_type;
+};
+
+/* The kernel aligns control messages to a long */
+#define CMSG_ALIGN(len)	(((len) + sizeof(long) - 1) & ~(sizeof(long) - 1))
+#define CMSG_SPACE(len)	(CMSG_ALIGN(sizeof(struct cmsghdr)) + CMSG_ALIGN(len))
+#define CMSG_LEN(len)	(CMSG_ALIGN(sizeof(struct cmsghdr)) + (len))
+#define CMSG_DATA(cmsg)	((unsigned char *)(cmsg) + CMSG_ALIGN(sizeof(struct cmsghdr)))
+
+/* The casts go through void * so that -Wcast-align=strict lets them
+ * through, msg_control has to be suitably aligned by whoever set it. */
+#define CMSG_FIRSTHDR(mhdr) \
+	((mhdr)->msg_controllen >= sizeof(struct cmsghdr) ? \
+	 (struct cmsghdr *)(void *)(mhdr)->msg_control : (struct cmsghdr *)NULL)
+
+static __attribute__((unused))
+struct cmsghdr *__cmsg_nxthdr(void *ctl, size_t size, struct cmsghdr *cmsg)
+{
+	unsigned char *end = (unsigned char *)ctl + size;
+	unsigned char *next = (unsigned char *)cmsg + CMSG_ALIGN(cmsg->cmsg_len);
+
+	if (cmsg->cmsg_len < sizeof(struct cmsghdr) ||
+	    next + sizeof(struct cmsghdr) > end)
+		return NULL;
+
+	return (struct cmsghdr *)(void *)next;
+}
+
+#define CMSG_NXTHDR(mhdr, cmsg) \
+	__cmsg_nxthdr((mhdr)->msg_control, (mhdr)->msg_controllen, (cmsg))
 
 static __attribute__((unused))
 uint16_t htons(uint16_t hostshort)
