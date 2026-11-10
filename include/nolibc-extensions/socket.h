@@ -19,6 +19,14 @@
 
 #define AF_INET		2
 
+/* send()/recv() flags */
+#ifndef MSG_DONTWAIT
+#define MSG_DONTWAIT 0x40
+#endif
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0x4000
+#endif
+
 /* MIPS swaps the first two, see arch/mips/include/asm/socket.h */
 enum sock_type {
 #ifdef __mips__
@@ -127,6 +135,46 @@ static __attribute__((unused))
 int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
 {
 	return __sysret(_sys_connect(sockfd, addr, addrlen));
+}
+
+static __attribute__((unused))
+ssize_t _sys_sendto(int sockfd, const void *buf, size_t len, int flags,
+		    const struct sockaddr *dest_addr, socklen_t addrlen)
+{
+	return __nolibc_syscall6(__NR_sendto, sockfd, buf, len, flags, dest_addr, addrlen);
+}
+
+static __attribute__((unused))
+ssize_t sendto(int sockfd, const void *buf, size_t len, int flags,
+	       const struct sockaddr *dest_addr, socklen_t addrlen)
+{
+	return __sysret(_sys_sendto(sockfd, buf, len, flags, dest_addr, addrlen));
+}
+
+static __attribute__((unused))
+ssize_t send(int sockfd, const void *buf, size_t len, int flags)
+{
+	return sendto(sockfd, buf, len, flags, NULL, 0);
+}
+
+static __attribute__((unused))
+ssize_t _sys_recvfrom(int sockfd, void *buf, size_t len, int flags,
+		      struct sockaddr *src_addr, socklen_t *addrlen)
+{
+	return __nolibc_syscall6(__NR_recvfrom, sockfd, buf, len, flags, src_addr, addrlen);
+}
+
+static __attribute__((unused))
+ssize_t recvfrom(int sockfd, void *buf, size_t len, int flags,
+		 struct sockaddr *src_addr, socklen_t *addrlen)
+{
+	return __sysret(_sys_recvfrom(sockfd, buf, len, flags, src_addr, addrlen));
+}
+
+static __attribute__((unused))
+ssize_t recv(int sockfd, void *buf, size_t len, int flags)
+{
+	return recvfrom(sockfd, buf, len, flags, NULL, NULL);
 }
 
 #endif /* _NOLIBC_SOCKET_H */
