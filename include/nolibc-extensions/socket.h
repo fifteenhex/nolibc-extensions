@@ -98,6 +98,18 @@ int socket(int domain, int type, int protocol)
 }
 
 static __attribute__((unused))
+int _sys_socketpair(int domain, int type, int protocol, int sv[2])
+{
+	return __nolibc_syscall4(__NR_socketpair, domain, type, protocol, sv);
+}
+
+static __attribute__((unused))
+int socketpair(int domain, int type, int protocol, int sv[2])
+{
+	return __sysret(_sys_socketpair(domain, type, protocol, sv));
+}
+
+static __attribute__((unused))
 int _sys_bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
 {
 	return __nolibc_syscall3(__NR_bind, sockfd, addr, addrlen);
