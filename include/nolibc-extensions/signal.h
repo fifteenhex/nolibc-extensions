@@ -23,6 +23,91 @@
 #define NOLIBC_EXT_STR(_s) __NOLIBC_EXT_STR(_s)
 
 /*
+ * sigset_t comes in two shapes. x86, arm, m68k, alpha and s390 typedef
+ * it to a plain unsigned long, the asm-generic arches, arm64 among them,
+ * make it a struct of _NSIG_WORDS words. _NSIG_WORDS only exists with
+ * the struct, so it says which one is in front of us, except on sparc,
+ * whose uapi defines it but hands userspace the single word sigset_t.
+ * The words are reached the same way either way after that.
+ */
+#if defined(_NSIG_WORDS) && !defined(__sparc__)
+#define __SIGSET_WORDS		_NSIG_WORDS
+#define __sigset_words(_set)	((_set)->sig)
+#else
+#define __SIGSET_WORDS		1
+#define __sigset_words(_set)	(_set)
+#endif
+
+#define __SIGSET_BPW		(8 * sizeof(unsigned long))
+
+/* The single word sigset_t only has room for the first 32 on 32 bit */
+static __attribute__((unused))
+int __sigset_badsig(int signo)
+{
+	return signo < 1 || (unsigned int)signo > 8 * sizeof(sigset_t);
+}
+
+static __attribute__((unused))
+int sigemptyset(sigset_t *set)
+{
+	unsigned int i;
+
+	for (i = 0; i < __SIGSET_WORDS; i++)
+		__sigset_words(set)[i] = 0;
+
+	return 0;
+}
+
+static __attribute__((unused))
+int sigfillset(sigset_t *set)
+{
+	unsigned int i;
+
+	for (i = 0; i < __SIGSET_WORDS; i++)
+		__sigset_words(set)[i] = ~0UL;
+
+	return 0;
+}
+
+static __attribute__((unused))
+int sigaddset(sigset_t *set, int signo)
+{
+	unsigned int bit = signo - 1;
+
+	if (__sigset_badsig(signo))
+		return __sysret(-EINVAL);
+
+	__sigset_words(set)[bit / __SIGSET_BPW] |= 1UL << (bit % __SIGSET_BPW);
+
+	return 0;
+}
+
+static __attribute__((unused))
+int sigdelset(sigset_t *set, int signo)
+{
+	unsigned int bit = signo - 1;
+
+	if (__sigset_badsig(signo))
+		return __sysret(-EINVAL);
+
+	__sigset_words(set)[bit / __SIGSET_BPW] &= ~(1UL << (bit % __SIGSET_BPW));
+
+	return 0;
+}
+
+static __attribute__((unused))
+int sigismember(const sigset_t *set, int signo)
+{
+	unsigned int bit = signo - 1;
+
+	if (__sigset_badsig(signo))
+		return __sysret(-EINVAL);
+
+	return (int)((__sigset_words(set)[bit / __SIGSET_BPW] >>
+		      (bit % __SIGSET_BPW)) & 1UL);
+}
+
+/*
  * sparc's uapi has no userspace struct sigaction to convert from, so
  * there is no sigaction() there yet.
  */
