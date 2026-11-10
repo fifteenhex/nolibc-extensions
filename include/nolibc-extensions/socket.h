@@ -138,6 +138,20 @@ int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
 }
 
 static __attribute__((unused))
+int _sys_setsockopt(int sockfd, int level, int optname,
+		    const void *optval, socklen_t optlen)
+{
+	return __nolibc_syscall5(__NR_setsockopt, sockfd, level, optname, optval, optlen);
+}
+
+static __attribute__((unused))
+int setsockopt(int sockfd, int level, int optname,
+	       const void *optval, socklen_t optlen)
+{
+	return __sysret(_sys_setsockopt(sockfd, level, optname, optval, optlen));
+}
+
+static __attribute__((unused))
 ssize_t _sys_sendto(int sockfd, const void *buf, size_t len, int flags,
 		    const struct sockaddr *dest_addr, socklen_t addrlen)
 {
