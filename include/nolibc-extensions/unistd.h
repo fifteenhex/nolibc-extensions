@@ -62,4 +62,16 @@ int rename(const char *old, const char *new)
 	return __sysret(_sys_rename(old, new));
 }
 
+static __attribute__((unused))
+int _sys_sync(void)
+{
+	return __nolibc_syscall0(__NR_sync);
+}
+
+static __attribute__((unused))
+void sync(void)
+{
+	_sys_sync();
+}
+
 #endif /* __NOLIBC_EXT_UNISTD_H */
