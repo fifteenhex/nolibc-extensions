@@ -74,4 +74,40 @@ void sync(void)
 	_sys_sync();
 }
 
+/*
+ * The generic syscall table and arm EABI have no alarm, so there it is
+ * built out of setitimer(). The time left on the old timer is rounded
+ * the way the kernel's own alarm() does it: to the nearest second, but
+ * never down to 0 while the timer is still running.
+ */
+#ifdef __NR_alarm
+static __attribute__((unused))
+unsigned int _sys_alarm(unsigned int seconds)
+{
+	return __nolibc_syscall1(__NR_alarm, seconds);
+}
+
+static __attribute__((unused))
+unsigned int alarm(unsigned int seconds)
+{
+	return _sys_alarm(seconds);
+}
+#else
+/* struct itimerval and ITIMER_REAL come in with the uapi via types.h */
+static __attribute__((unused))
+unsigned int alarm(unsigned int seconds)
+{
+	struct itimerval new = { .it_value = { .tv_sec = seconds } };
+	struct itimerval old;
+
+	if (__sysret(__nolibc_syscall3(__NR_setitimer, ITIMER_REAL,
+				       &new, &old)) < 0)
+		return 0;
+
+	return old.it_value.tv_sec +
+	       ((!old.it_value.tv_sec && old.it_value.tv_usec) ||
+		old.it_value.tv_usec >= 500000);
+}
+#endif
+
 #endif /* __NOLIBC_EXT_UNISTD_H */
