@@ -3,7 +3,8 @@
 # make check NOLIBCDIR=/path/to/linux/tools/include/nolibc
 #
 # For another arch also pass CROSS_COMPILE, UAPIDIR (its kernel headers,
-# can be a list) and RUN (e.g. RUN=qemu-m68k).
+# can be a list) and RUN (e.g. RUN=qemu-m68k). EXTRA_CFLAGS is for things
+# like -m68000.
 
 ifneq ($(MAKECMDGOALS),clean)
 ifndef NOLIBCDIR
@@ -21,6 +22,7 @@ CFLAGS = -include $(NOLIBCDIR)/nolibc.h \
 ifdef UAPIDIR
 CFLAGS += $(addprefix -I,$(UAPIDIR))
 endif
+CFLAGS += $(EXTRA_CFLAGS)
 
 HEADERS = include/nolibc-extensions.h $(wildcard include/nolibc-extensions/*.h)
 TESTS = $(patsubst tests/%.c,%,$(wildcard tests/*.c))
