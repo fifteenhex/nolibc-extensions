@@ -25,5 +25,6 @@
 #include "nolibc-extensions/xattr.h"
 #include "nolibc-extensions/modules.h"
 #include "nolibc-extensions/futex.h"
+#include "nolibc-extensions/atomic_cmpxchg_32.h"
 
 #endif /* _NOLIBC_EXTENSIONS_H */
