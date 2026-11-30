@@ -24,5 +24,6 @@
 #include "nolibc-extensions/unistd.h"
 #include "nolibc-extensions/xattr.h"
 #include "nolibc-extensions/modules.h"
+#include "nolibc-extensions/futex.h"
 
 #endif /* _NOLIBC_EXTENSIONS_H */
