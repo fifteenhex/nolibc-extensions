@@ -17,6 +17,9 @@ static int test_fails;
 		}								\
 	} while (0)
 
+/* For syscalls the kernel (or qemu-user) doesn't have */
+#define SKIP(_what)	printf("skip %s\n", _what)
+
 static inline int test_done(void)
 {
 	printf("%s\n", test_fails ? "FAILED" : "PASSED");
