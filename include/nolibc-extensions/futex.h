@@ -40,6 +40,39 @@ long futex(uint32_t *uaddr, int futex_op, uint32_t val,
 }
 
 /*
+ * long set_robust_list(struct robust_list_head *head, size_t len);
+ * long get_robust_list(int pid, struct robust_list_head **head, size_t *len);
+ *
+ * When a thread exits the kernel walks its robust list, and any futex
+ * word on it still holding the thread's TID gets FUTEX_OWNER_DIED set
+ * and, if FUTEX_WAITERS is set, a waiter woken.
+ */
+
+static __attribute__((unused))
+long _sys_set_robust_list(struct robust_list_head *head, size_t len)
+{
+	return __nolibc_syscall2(__NR_set_robust_list, head, len);
+}
+
+static __attribute__((unused))
+long set_robust_list(struct robust_list_head *head, size_t len)
+{
+	return __sysret(_sys_set_robust_list(head, len));
+}
+
+static __attribute__((unused))
+long _sys_get_robust_list(int pid, struct robust_list_head **head, size_t *len)
+{
+	return __nolibc_syscall3(__NR_get_robust_list, pid, head, len);
+}
+
+static __attribute__((unused))
+long get_robust_list(int pid, struct robust_list_head **head, size_t *len)
+{
+	return __sysret(_sys_get_robust_list(pid, head, len));
+}
+
+/*
  * futex2: futex_waitv() is Linux 5.16, the rest 6.7, older kernels give
  * ENOSYS. They take FUTEX2_* flags, FUTEX2_SIZE_U32 is required. Timeouts
  * are absolute on clockid and always 64 bit, so no _time64.
